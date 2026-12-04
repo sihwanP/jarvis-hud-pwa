@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040914">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="음성으로 일정과 알림을 관리하는 박시환 님의 개인 인공지능 비서">
+<title>J.A.R.V.I.S. 비서</title>
+<style>
+:root{
+  --bg:#040914;
+  --cyan:#00e5ff;
+  --blue:#0ea5e9;
+  --teal:#2dd4bf;
+  --red:#ff5470;
+  --text:#d8efff;
+  --dim:#7fa3bd;
+  --faint:#4f6f88;
+  --line:rgba(0,229,255,.16);
+  --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{color-scheme:dark; -webkit-text-size-adjust:100%}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:rgba(0,229,255,.28); color:#eafcff}
+button{font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
+input{font-family:inherit}
+svg{display:block}
+
+/* ---------- background ---------- */
+.bg{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+.bg .base{position:absolute; inset:0; background:
+  radial-gradient(120% 70% at 50% -10%, rgba(14,165,233,.16), transparent 62%),
+  radial-gradient(80% 50% at 50% 40%, rgba(0,229,255,.07), transparent 70%),
+  #040914;}
+.bg .grid{position:absolute; inset:-2px;
+  background-image:
+    linear-gradient(rgba(0,229,255,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,.055) 1px, transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(115% 78% at 50% 18%, #000 22%, transparent 76%);
+  mask-image:radial-gradient(115% 78% at 50% 18%, #000 22%, transparent 76%);
+}
+.bg .scan{position:absolute; left:0; right:0; height:160px; top:-160px;
+  background:linear-gradient(180deg, transparent, rgba(0,229,255,.045), transparent);
+  animation:scanDown 11s linear infinite;}
+.bg .vig{position:absolute; inset:0; background:radial-gradient(100% 70% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+@keyframes scanDown{0%{transform:translateY(0)}100%{transform:translateY(calc(100vh + 200px))}}
+
+/* ---------- shell ---------- */
+.app{
+  position:relative; z-index:1;
+  max-width:1180px; margin:0 auto;
+  padding:calc(12px + env(safe-area-inset-top)) 14px calc(216px + env(safe-area-inset-bottom));
+  padding-left:calc(14px + env(safe-area-inset-left));
+  padding-right:calc(14px + env(safe-area-inset-right));
+}
+
+/* ---------- header ---------- */
+.top{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.brand{display:flex; align-items:center; gap:10px; min-width:0}
+.mark{width:42px; height:42px; flex:none; filter:drop-shadow(0 0 10px rgba(0,229,255,.45))}
+.mark .spin{animation:spin 18s linear infinite; transform-box:fill-box; transform-origin:center}
+.brand-title{
+  font-family:var(--mono); font-size:clamp(18px,4.9vw,23px); font-weight:600;
+  letter-spacing:.15em; color:#eaffff; line-height:1.1;
+  text-shadow:0 0 16px rgba(0,229,255,.55);
+}
+.brand-sub{font-size:10px; letter-spacing:.24em; color:var(--faint); margin-top:4px; white-space:nowrap}
+.top-actions{display:flex; gap:8px; flex:none}
+.orb-btn{
+  width:38px; height:38px; border-radius:50%;
+  border:1px solid rgba(0,229,255,.28);
+  background:radial-gradient(circle at 50% 35%, rgba(0,229,255,.14), rgba(6,20,34,.55));
+  color:#8fe9ff; display:grid; place-items:center;
+  box-shadow:0 0 16px rgba(0,229,255,.14), inset 0 0 12px rgba(0,229,255,.10);
+  transition:.18s;
+}
+.orb-btn:active{transform:scale(.94); box-shadow:0 0 22px rgba(0,229,255,.4)}
+.orb-btn.on{border-color:rgba(0,229,255,.6); color:#c8f7ff; box-shadow:0 0 22px rgba(0,229,255,.35)}
+.orb-btn svg{width:16px; height:16px}
+
+/* ---------- hero ---------- */
+.hero{display:grid; grid-template-areas:"greet" "hud" "tel"; justify-items:center; gap:10px; margin-top:14px}
+.greet{grid-area:greet; justify-self:stretch; text-align:left}
+.greet-hello{margin:0; font-size:13px; color:#9fc7dd; letter-spacing:.02em}
+.greet-name{
+  margin:3px 0 0; font-size:clamp(27px,7.4vw,40px); font-weight:800; letter-spacing:-.025em; line-height:1.05;
+  background:linear-gradient(180deg,#f2feff 0%, #8bf0ff 45%, #17a8e5 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 20px rgba(0,229,255,.28));
+}
+.greet-name span{font-weight:400; font-size:.62em; letter-spacing:0; opacity:.85}
+.greet-note{margin:7px 0 0; font-size:11px; color:var(--faint); letter-spacing:.01em}
+.clock-row{display:flex; align-items:center; gap:9px; margin-top:9px; flex-wrap:wrap}
+.date-ko{font-family:var(--mono); font-size:12px; color:#7fe6ff; letter-spacing:.04em}
+.clock{font-family:var(--mono); font-size:11px; color:var(--faint); letter-spacing:.06em}
+.clock-sep{width:1px; height:10px; background:rgba(0,229,255,.28)}
+
+/* HUD */
+.hud{grid-area:hud; position:relative; width:min(70vw,262px); aspect-ratio:1/1; margin-top:2px}
+.hud::before{
+  content:''; position:absolute; inset:14%; border-radius:50%;
+  background:radial-gradient(circle, rgba(0,229,255,.22), rgba(14,165,233,.06) 55%, transparent 72%);
+  filter:blur(16px);
+}
+.rings{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+.rot-a{animation:spin 34s linear infinite}
+.rot-b{animation:spin 22s linear infinite reverse}
+.rot-c{animation:spin 14s linear infinite}
+.rot-d{animation:spin 46s linear infinite reverse}
+.rot-a,.rot-b,.rot-c,.rot-d,.orb-dot{transform-box:fill-box; transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core-pulse{animation:corePulse 3.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center}
+@keyframes corePulse{0%,100%{opacity:.35; transform:scale(.97)}50%{opacity:.85; transform:scale(1.03)}}
+.hud.speaking .rings{filter:drop-shadow(0 0 8px rgba(0,229,255,.5))}
+.wave{position:absolute; left:50%; top:50%; width:56%; transform:translate(-50%,-50%); pointer-events:none}
+.wave svg{width:100%; height:auto; overflow:visible}
+.wave rect{
+  fill:#8df4ff; transform-box:fill-box; transform-origin:center;
+  animation:wv var(--dur,1.2s) ease-in-out infinite;
+  filter:drop-shadow(0 0 4px rgba(0,229,255,.85));
+}
+@keyframes wv{0%,100%{transform:scaleY(.22)}50%{transform:scaleY(1)}}
+.hud.live .wave rect{animation-duration:.42s !important}
+.hud-caption{
+  position:absolute; left:0; right:0; bottom:-2px; text-align:center;
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.32em; color:rgba(0,229,255,.52);
+}
+.hud-caption .dot{display:inline-block; width:4px; height:4px; border-radius:50%; background:var(--cyan); margin-right:6px; vertical-align:1px; box-shadow:0 0 8px var(--cyan)}
+
+/* telemetry */
+.telemetry{
+  grid-area:tel; width:100%;
+  position:relative;
+  background:linear-gradient(165deg, rgba(9,28,48,.72), rgba(3,10,20,.86));
+  border:1px solid var(--line); border-radius:8px;
+  padding:11px 12px 9px;
+  box-shadow:inset 0 1px 0 rgba(0,229,255,.08), 0 14px 34px rgba(0,0,0,.4);
+  backdrop-filter:blur(10px);
+}
+.tel-head{display:flex; align-items:center; gap:6px; font-size:10px; letter-spacing:.16em; color:#8fc2da; margin-bottom:9px; white-space:nowrap}
+.tel-head b{color:#8ffbd8; font-weight:600; letter-spacing:.1em}
+.pulse-dot{width:6px; height:6px; border-radius:50%; background:#2ee6a8; box-shadow:0 0 8px #2ee6a8; animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1; transform:scale(1)}50%{opacity:.35; transform:scale(.8)}}
+.tel-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.tel-item{min-width:0}
+.tel-label{font-family:var(--mono); font-size:8.5px; letter-spacing:.16em; color:var(--faint)}
+.tel-val{font-family:var(--mono); font-size:14px; color:#8fe9ff; margin-top:1px; letter-spacing:.02em}
+.bar{height:3px; border-radius:99px; background:rgba(0,229,255,.12); margin-top:5px; overflow:hidden}
+.bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,#00e5ff); box-shadow:0 0 8px rgba(0,229,255,.6); transition:width .9s ease}
+.tel-foot{display:flex; justify-content:space-between; gap:8px; margin-top:9px; padding-top:7px; border-top:1px solid rgba(0,229,255,.09); font-size:9px; letter-spacing:.12em; color:var(--faint); font-family:var(--mono)}
+.tel-foot b{color:#7fe6ff; font-weight:500}
+
+/* ---------- panels ---------- */
+.panels{display:grid; grid-template-columns:minmax(0,1fr); gap:15px; margin-top:20px}
+.panel{
+  position:relative; min-width:0;
+  background:linear-gradient(165deg, rgba(9,28,48,.70), rgba(3,10,20,.86));
+  border:1px solid var(--line); border-radius:9px;
+  box-shadow:inset 0 1px 0 rgba(0,229,255,.07), 0 16px 40px rgba(0,0,0,.45);
+  backdrop-filter:blur(10px);
+}
+.cnr{position:absolute; width:13px; height:13px; border:1.5px solid rgba(0,229,255,.62); pointer-events:none; filter:drop-shadow(0 0 4px rgba(0,229,255,.55))}
+.cnr.tl{top:-1px; left:-1px; border-right:0; border-bottom:0; border-top-left-radius:4px}
+.cnr.tr{top:-1px; right:-1px; border-left:0; border-bottom:0; border-top-right-radius:4px}
+.cnr.bl{bottom:-1px; left:-1px; border-right:0; border-top:0; border-bottom-left-radius:4px}
+.cnr.br{bottom:-1px; right:-1px; border-left:0; border-top:0; border-bottom-right-radius:4px}
+.panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 14px 6px}
+.panel-head h2{
+  display:flex; align-items:center; gap:7px; margin:0;
+  font-size:12.5px; font-weight:600; letter-spacing:.14em; color:#c9f2ff;
+}
+.panel-head h2::before{content:''; width:3px; height:12px; border-radius:2px; background:linear-gradient(180deg,#7ff0ff,#0ea5e9); box-shadow:0 0 8px rgba(0,229,255,.7)}
+.count{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.02em; color:#8fe9ff;
+  padding:2px 7px; border-radius:99px; border:1px solid rgba(0,229,255,.3);
+  background:rgba(0,229,255,.08); line-height:1.4;
+}
+.count.zero{color:var(--faint); border-color:rgba(120,150,175,.25); background:rgba(120,150,175,.06)}
+.head-meta{font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; color:var(--faint)}
+.head-link{
+  background:none; border:0; padding:2px 0; font-size:11px; letter-spacing:.06em; color:#6fd6f2;
+  border-bottom:1px solid transparent; transition:.15s;
+}
+.head-link:active{color:#b9f7ff}
+.list{padding:2px 11px 6px}
+
+/* schedule */
+.ev{
+  display:grid; grid-template-columns:56px 16px minmax(0,1fr) auto;
+  align-items:start; gap:0 2px; padding:11px 2px;
+  border-top:1px solid rgba(0,229,255,.07);
+  transition:background .2s;
+}
+.ev:first-child{border-top:0}
+.ev.flash{animation:flashRow 1.4s ease-out}
+@keyframes flashRow{0%{background:rgba(0,229,255,.16)}100%{background:transparent}}
+.ev-time{font-family:var(--mono); font-size:12.5px; color:#9fdcff; letter-spacing:.02em; padding:2px 0 0 2px; white-space:nowrap}
+.rail{position:relative; display:flex; justify-content:center; align-self:stretch; padding-top:6px}
+.rail::before{content:''; position:absolute; left:50%; top:0; bottom:-11px; width:1px; transform:translateX(-50%);
+  background:linear-gradient(180deg, rgba(0,229,255,.45), rgba(0,229,255,.10))}
+.ev:first-child .rail::before{top:7px}
+.ev:last-child .rail::before{bottom:auto; height:14px}
+.dot{width:8px; height:8px; border-radius:50%; background:#0b1c2c; border:1.5px solid var(--cyan); box-shadow:0 0 10px rgba(0,229,255,.85); position:relative; z-index:1}
+.ev.done .dot{border-color:#2ee6a8; background:#0b2b25; box-shadow:0 0 10px rgba(46,230,168,.7)}
+.ev.canceled .dot{border-color:#54687c; box-shadow:none; background:#0a1520}
+.ev-body{min-width:0; padding:0 8px 0 2px}
+.ev-title{font-size:14px; font-weight:600; letter-spacing:-.01em; color:#e9faff; line-height:1.35; overflow-wrap:anywhere}
+.ev.done .ev-title{color:#9fd8c8}
+.ev.canceled .ev-title{color:#6c8296; text-decoration:line-through; text-decoration-color:rgba(255,84,112,.55)}
+.ev-meta{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px}
+.badge{font-size:10px; letter-spacing:.02em; padding:2px 6px; border-radius:4px; border:1px solid transparent; line-height:1.4}
+.badge.st-up{color:#9df6ff; border-color:rgba(0,229,255,.35); background:rgba(0,229,255,.08)}
+.badge.st-done{color:#8ffbd8; border-color:rgba(46,230,168,.35); background:rgba(46,230,168,.08)}
+.badge.st-can{color:#93a7ba; border-color:rgba(140,165,190,.28); background:rgba(120,150,175,.07)}
+.loc{font-size:10.5px; color:#6f93ac; letter-spacing:.01em}
+.ev-acts{display:flex; gap:4px; padding-top:1px}
+.ib{
+  width:27px; height:27px; border-radius:6px; display:grid; place-items:center;
+  background:rgba(0,229,255,.04); border:1px solid rgba(0,229,255,.16); color:#7fc9e0;
+  transition:.15s;
+}
+.ib svg{width:13px; height:13px}
+.ib:active{transform:scale(.92); background:rgba(0,229,255,.16)}
+.ib.on{color:#8ffbd8; border-color:rgba(46,230,168,.5); background:rgba(46,230,168,.12)}
+.ib.on-red{color:#ffa8b6; border-color:rgba(255,84,112,.45); background:rgba(255,84,112,.10)}
+.ib.danger:active{background:rgba(255,84,112,.18); border-color:rgba(255,84,112,.55)}
+.panel-foot{padding:2px 12px 12px}
+.add-btn{
+  width:100%; height:38px; border-radius:7px;
+  border:1px dashed rgba(0,229,255,.3); background:rgba(0,229,255,.04);
+  color:#8fe9ff; font-size:12px; letter-spacing:.06em;
+  transition:.18s;
+}
+.add-btn:active{background:rgba(0,229,255,.14); border-style:solid}
+
+/* messages */
+.msg{display:grid; grid-template-columns:34px minmax(0,1fr); gap:10px; padding:12px 2px; border-top:1px solid rgba(0,229,255,.07)}
+.msg:first-child{border-top:0}
+.ava{
+  position:relative; width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center; font-size:13px; font-weight:600; color:#bdf6ff;
+  border:1px solid rgba(0,229,255,.35);
+  background:radial-gradient(circle at 50% 30%, rgba(0,229,255,.16), rgba(6,22,38,.9));
+  box-shadow:inset 0 0 10px rgba(0,229,255,.14);
+}
+.msg.unread .ava{border-color:rgba(0,229,255,.65); box-shadow:0 0 12px rgba(0,229,255,.28), inset 0 0 10px rgba(0,229,255,.2)}
+.unread-dot{position:absolute; right:-1px; top:-1px; width:8px; height:8px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); border:1.5px solid #05101d}
+.msg-main{min-width:0}
+.msg-top{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.from{font-size:13px; font-weight:600; color:#e2f8ff; letter-spacing:-.01em}
+.time{font-family:var(--mono); font-size:10px; color:var(--faint); letter-spacing:.04em; white-space:nowrap}
+.msg-text{margin:3px 0 0; font-size:12.5px; line-height:1.5; color:#a9c8da; overflow-wrap:anywhere}
+.msg.read .msg-text,.msg.replied .msg-text{color:#7fa0b5}
+.pills{display:flex; gap:6px; margin-top:9px}
+.pill{
+  flex:1; min-width:0; height:28px; border-radius:99px; font-size:11px; letter-spacing:.03em;
+  border:1px solid rgba(190,215,235,.16); background:rgba(255,255,255,.02); color:#b6c9d8;
+  transition:.15s; white-space:nowrap;
+}
+.pill:active{transform:scale(.97)}
+.pill.cyan{color:#9df6ff; border-color:rgba(0,229,255,.45); background:rgba(0,229,255,.08)}
+.pill.cyan:active{background:rgba(0,229,255,.2)}
+.pill.red{color:#ff9aab; border-color:rgba(255,84,112,.38); background:rgba(255,84,112,.07)}
+.pill.red:active{background:rgba(255,84,112,.18)}
+.pill.small{flex:none; padding:0 14px; height:32px}
+.saved{
+  display:inline-flex; align-items:center; gap:5px; margin-top:8px;
+  font-size:11px; color:#8ffbd8; background:rgba(46,230,168,.08);
+  border:1px solid rgba(46,230,168,.22); border-radius:5px; padding:4px 8px; max-width:100%;
+  overflow-wrap:anywhere;
+}
+.saved.read{color:#93a7ba; background:rgba(120,150,175,.07); border-color:rgba(140,165,190,.2)}
+.reply-box{display:flex; gap:6px; margin-top:8px}
+.reply-box input{
+  flex:1; min-width:0; height:32px; border-radius:7px; padding:0 10px;
+  background:rgba(0,229,255,.05); border:1px solid rgba(0,229,255,.25); color:#e6f8ff; font-size:16px;
+  outline:none; transition:.15s;
+}
+.reply-box input::placeholder{color:#4f738c; font-size:12px}
+.reply-box input:focus{border-color:rgba(0,229,255,.65); box-shadow:0 0 0 3px rgba(0,229,255,.09)}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* empty */
+.empty{padding:24px 8px 20px; text-align:center; font-size:12px; color:var(--faint); line-height:1.7}
+.empty-sub{font-size:11px; color:#3f5b72}
+.empty-btn{
+  display:inline-block; margin-top:10px; padding:8px 14px; border-radius:99px;
+  border:1px solid rgba(0,229,255,.32); background:rgba(0,229,255,.06); color:#8fe9ff; font-size:11.5px;
+}
+
+/* footer */
+.sysfoot{
+  margin-top:18px; text-align:center; font-family:var(--mono); font-size:9px;
+  letter-spacing:.14em; color:#33506a;
+}
+
+/* ---------- command bar ---------- */
+.cmdbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  padding-left:calc(12px + env(safe-area-inset-left));
+  padding-right:calc(12px + env(safe-area-inset-right));
+  background:linear-gradient(180deg, rgba(4,9,20,0) 0%, rgba(4,9,20,.82) 30%, rgba(4,9,20,.97) 62%);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.cmd-inner{position:relative; max-width:820px; margin:0 auto}
+.cmd-inner::before{
+  content:''; position:absolute; top:-8px; left:6%; right:6%; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(0,229,255,.45), transparent);
+}
+.console{
+  display:flex; gap:8px; align-items:flex-start;
+  padding:5px 9px; border-radius:8px;
+  border:1px solid rgba(0,229,255,.14);
+  background:rgba(6,20,34,.74);
+  font-size:11.5px; line-height:1.4; color:#a8d8ea;
+  max-height:60px; overflow:hidden;
+}
+.console-tag{
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.16em; color:#5ce0ff;
+  padding-top:3px; flex:none; opacity:.9;
+}
+.console-body{min-width:0; flex:1}
+.console-echo{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.04em; color:#4f738c;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:1px;
+}
+.console-echo b{color:#6f93ac; font-weight:500; margin-right:5px}
+.console-text{display:inline; overflow-wrap:anywhere}
+.console[data-tone="warn"]{border-color:rgba(255,176,32,.3); color:#ffd79a}
+.console[data-tone="warn"] .console-tag{color:#ffb020}
+.console[data-tone="ok"]{border-color:rgba(46,230,168,.24)}
+.console[data-tone="ok"] .console-tag{color:#5df0c0}
+.caret{display:inline-block; width:6px; height:12px; background:#5ce0ff; vertical-align:-2px; margin-left:2px; animation:caret 1s steps(1) infinite}
+@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+.orb-wrap{display:flex; justify-content:center; margin:6px 0 4px}
+.mic-orb{
+  position:relative; width:56px; height:56px; border-radius:50%;
+  border:1px solid rgba(0,229,255,.5); color:#c8f9ff;
+  background:radial-gradient(circle at 50% 38%, #0d3a58 0%, #071a2b 58%, #030c15 100%);
+  box-shadow:0 0 26px rgba(0,229,255,.32), inset 0 0 20px rgba(0,229,255,.26), 0 0 0 4px rgba(0,229,255,.05);
+  display:grid; place-items:center; transition:.2s;
+}
+.mic-orb::before{
+  content:''; position:absolute; inset:-6px; border-radius:50%;
+  background:conic-gradient(from 0deg, rgba(0,229,255,0), rgba(0,229,255,.85), rgba(14,165,233,.05), rgba(0,229,255,.7), rgba(0,229,255,0));
+  -webkit-mask:radial-gradient(circle, transparent 63%, #000 65%);
+  mask:radial-gradient(circle, transparent 63%, #000 65%);
+  animation:spin 7s linear infinite;
+}
+.mic-orb::after{
+  content:''; position:absolute; inset:-14px; border-radius:50%;
+  border:1px solid rgba(0,229,255,.14); animation:halo 3.4s ease-out infinite;
+}
+@keyframes halo{0%{transform:scale(.9); opacity:.7}100%{transform:scale(1.22); opacity:0}}
+.mic-orb:active{transform:scale(.95)}
+.mic-orb svg{width:24px; height:24px; filter:drop-shadow(0 0 6px rgba(0,229,255,.9))}
+.mic-orb.live{border-color:#9ff7ff; box-shadow:0 0 40px rgba(0,229,255,.6), inset 0 0 24px rgba(0,229,255,.4)}
+.mic-orb.live::before{animation-duration:1.6s}
+.mic-orb.live::after{animation-duration:1.2s; border-color:rgba(0,229,255,.4)}
+
+.cmd-input{
+  display:flex; align-items:center; gap:8px; height:46px;
+  padding:0 5px 0 12px; border-radius:10px;
+  border:1px solid rgba(0,229,255,.28);
+  background:linear-gradient(180deg, rgba(8,26,44,.92), rgba(5,16,29,.95));
+  box-shadow:inset 0 0 18px rgba(0,229,255,.07), 0 6px 20px rgba(0,0,0,.4);
+  transition:.18s;
+}
+.cmd-input:focus-within{border-color:rgba(0,229,255,.62); box-shadow:inset 0 0 20px rgba(0,229,255,.12), 0 0 0 3px rgba(0,229,255,.08)}
+.cmd-input .prompt{font-family:var(--mono); font-size:13px; color:#5ce0ff; opacity:.8; flex:none}
+.cmd-input input{
+  flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent;
+  color:#e6f8ff; font-size:16px; letter-spacing:-.01em;
+}
+.cmd-input input::placeholder{color:#4f738c; font-size:12.5px}
+.send{
+  flex:none; width:36px; height:36px; border-radius:50%; border:0;
+  display:grid; place-items:center; color:#04121d;
+  background:linear-gradient(160deg,#9ff7ff,#00d7f5 45%,#0ea5e9);
+  box-shadow:0 0 16px rgba(0,229,255,.45);
+  transition:.15s;
+}
+.send:active{transform:scale(.93)}
+.send svg{width:17px; height:17px}
+.chips{display:flex; gap:6px; margin-top:7px; justify-content:center; flex-wrap:wrap}
+.chip{
+  height:28px; padding:0 11px; border-radius:99px; font-size:11px; letter-spacing:.02em;
+  border:1px solid rgba(0,229,255,.22); background:rgba(0,229,255,.05); color:#9fd8ee;
+  transition:.15s; white-space:nowrap;
+}
+.chip:active{background:rgba(0,229,255,.16); color:#d6fbff}
+
+/* ---------- modal / toast ---------- */
+.modal{
+  position:fixed; inset:0; z-index:60; display:grid; place-items:center;
+  padding:20px; padding-bottom:calc(20px + env(safe-area-inset-bottom));
+  background:rgba(2,6,12,.72); backdrop-filter:blur(8px);
+  animation:fadeIn .18s ease-out;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%; max-width:380px; border-radius:12px; padding:16px 16px 14px;
+  background:linear-gradient(165deg, rgba(10,32,54,.98), rgba(4,13,24,.99));
+  border:1px solid rgba(0,229,255,.28);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 80px rgba(0,0,0,.7), inset 0 1px 0 rgba(0,229,255,.14);
+  animation:rise .22s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes rise{from{transform:translateY(14px); opacity:0}to{transform:none; opacity:1}}
+.sheet h3{margin:0 0 3px; font-size:14px; letter-spacing:.1em; color:#c9f2ff}
+.sheet .hint{margin:0 0 14px; font-size:10.5px; color:var(--faint); letter-spacing:.02em}
+.field{margin-bottom:10px}
+.field label{display:block; font-family:var(--mono); font-size:9px; letter-spacing:.18em; color:#5f89a3; margin-bottom:5px}
+.field input{
+  width:100%; height:40px; border-radius:8px; padding:0 11px; font-size:16px;
+  background:rgba(0,229,255,.04); border:1px solid rgba(0,229,255,.22); color:#e6f8ff; outline:none;
+}
+.field input::placeholder{color:#3f5f78; font-size:12.5px}
+.field input:focus{border-color:rgba(0,229,255,.62); box-shadow:0 0 0 3px rgba(0,229,255,.08)}
+.field input[type="time"]{font-family:var(--mono); letter-spacing:.06em}
+.sheet-actions{display:flex; gap:8px; margin-top:14px}
+.sheet-actions button{flex:1; height:40px; border-radius:8px; font-size:12.5px; letter-spacing:.04em}
+.btn-ghost{background:rgba(255,255,255,.03); border:1px solid rgba(190,215,235,.18); color:#b6c9d8}
+.btn-main{
+  border:0; color:#03111b; font-weight:700;
+  background:linear-gradient(160deg,#9ff7ff,#00d7f5 55%,#0ea5e9);
+  box-shadow:0 0 20px rgba(0,229,255,.35);
+}
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(222px + env(safe-area-inset-bottom)); z-index:55;
+  display:flex; align-items:center; gap:12px; max-width:calc(100% - 32px);
+  padding:9px 10px 9px 14px; border-radius:99px;
+  background:rgba(8,26,44,.96); border:1px solid rgba(0,229,255,.28);
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+  font-size:11.5px; color:#cfeaf7; animation:rise .2s ease-out;
+}
+.toast button{
+  border:0; background:rgba(0,229,255,.12); color:#8fe9ff;
+  font-size:11px; padding:5px 11px; border-radius:99px; letter-spacing:.02em;
+}
+
+/* ---------- wide ---------- */
+@media (min-width:900px){
+  .app{padding-bottom:calc(214px + env(safe-area-inset-bottom))}
+  .hero{
+    grid-template-columns:minmax(0,1fr) 340px minmax(0,1fr);
+    grid-template-areas:"greet hud tel";
+    align-items:center; gap:26px; margin-top:26px;
+  }
+  .hud{width:100%; max-width:330px}
+  .telemetry{max-width:250px; justify-self:end}
+  .panels{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); gap:18px; margin-top:26px; align-items:start}
+  .cmd-inner{
+    max-width:860px; padding:11px 13px 10px;
+    background:linear-gradient(180deg, rgba(7,22,38,.92), rgba(4,12,24,.97));
+    border:1px solid rgba(0,229,255,.2); border-radius:14px;
+    box-shadow:0 -6px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(0,229,255,.12);
+  }
+  .cmd-inner::before{display:none}
+  .cmdbar{background:linear-gradient(180deg, transparent, rgba(4,9,20,.92) 45%)}
+  .orb-wrap{margin:7px 0 5px}
+  .console{max-height:52px}
+  .mic-orb{width:58px; height:58px}
+  .greet-name{font-size:44px}
+  .greet-note{font-size:12px}
+}
+@media (min-width:1180px){
+  .app{padding-left:20px; padding-right:20px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important}
+}
+body.eco .rings g,body.eco .mic-orb::before,body.eco .mic-orb::after,body.eco .bg .scan,body.eco .core-pulse,body.eco .pulse-dot,body.eco .wave rect{animation:none !important}
+body.eco .wave rect{transform:scaleY(.55)}
+body.eco .bg .scan{display:none}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="base"></div>
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <div class="vig"></div>
+</div>
+
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(0,229,255,.35)" stroke-width="1.4"/>
+        <g class="spin">
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(0,229,255,.55)" stroke-width="1.4" stroke-dasharray="26 120" stroke-linecap="round"/>
+        </g>
+        <circle cx="24" cy="24" r="17.5" fill="none" stroke="rgba(0,229,255,.16)" stroke-width="1" stroke-dasharray="2 4"/>
+        <path d="M24 10.5 L35.5 31.5 L24 26.5 L12.5 31.5 Z" fill="none" stroke="#8ff4ff" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="24" cy="23.6" r="2" fill="#00e5ff"/>
+      </svg>
+      <div>
+        <div class="brand-title">J.A.R.V.I.S.</div>
+        <div class="brand-sub">개인 인공지능 비서 시스템</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="orb-btn on" id="speakBtn" aria-label="음성 안내 켜기/끄기" aria-pressed="true" title="음성 안내 켜짐">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path d="M15.3 8.7a4.7 4.7 0 0 1 0 6.6"/><path d="M18.3 6a8.7 8.7 0 0 1 0 12"/></svg>
+      </button>
+      <button class="orb-btn" id="diagBtn" aria-label="시스템 진단">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 3.5 12 2.5-6H22"/></svg>
+      </button>
+      <button class="orb-btn" id="ecoBtn" aria-label="절전 모드" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="greet">
+      <p class="greet-hello" id="greetHello">좋은 아침입니다,</p>
+      <h1 class="greet-name">박시환 <span>님</span></h1>
+      <p class="greet-note">오늘의 일정과 알림을 정리해 두었습니다.</p>
+      <div class="clock-row">
+        <span class="date-ko" id="dateKo">12월 5일 토요일</span>
+        <span class="clock-sep"></span>
+        <span class="clock" id="clock">00:00:00</span>
+      </div>
+    </div>
+
+    <div class="hud" id="hud">
+      <svg class="rings" viewBox="0 0 340 340" aria-hidden="true">
+        <defs>
+          <radialGradient id="coreG" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#0b3550"/>
+            <stop offset="55%" stop-color="#06182a"/>
+            <stop offset="100%" stop-color="#030b16"/>
+          </radialGradient>
+          <linearGradient id="arcA" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0"/>
+            <stop offset="42%" stop-color="#00e5ff" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="arcB" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#9ff7ff" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#38bdf8" stop-opacity=".85"/>
+            <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.6"/>
+          </filter>
+        </defs>
+
+        <circle cx="170" cy="170" r="152" fill="url(#coreG)" opacity=".95"/>
+
+        <g class="rot-a">
+          <circle cx="170" cy="170" r="166" fill="none" stroke="rgba(0,229,255,.10)" stroke-width="1"/>
+          <circle cx="170" cy="170" r="166" fill="none" stroke="url(#arcA)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="150 900" filter="url(#soft)"/>
+          <circle cx="170" cy="170" r="166" fill="none" stroke="#00e5ff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="58 900" opacity=".85"/>
+          <circle cx="170" cy="4" r="2.6" fill="#b5faff"/>
+        </g>
+
+        <g class="rot-b">
+          <circle cx="170" cy="170" r="151" fill="none" stroke="rgba(0,229,255,.20)" stroke-width="9" stroke-dasharray="1 8" opacity=".5"/>
+        </g>
+
+        <g class="rot-c">
+          <circle cx="170" cy="170" r="133" fill="none" stroke="url(#arcB)" stroke-width="3" stroke-linecap="round" stroke-dasharray="70 760"/>
+          <circle cx="170" cy="170" r="133" fill="none" stroke="url(#arcB)" stroke-width="3" stroke-linecap="round" stroke-dasharray="42 790" stroke-dashoffset="-400"/>
+          <circle cx="170" cy="170" r="119" fill="none" stroke="rgba(0,229,255,.26)" stroke-width="1"/>
+        </g>
+
+        <g class="rot-d">
+          <circle cx="170" cy="170" r="105" fill="none" stroke="rgba(0,229,255,.34)" stroke-width="1" stroke-dasharray="3 13"/>
+          <circle cx="170" cy="170" r="96" fill="none" stroke="rgba(14,165,233,.32)" stroke-width=".8"/>
+          <circle cx="170" cy="65" r="1.8" fill="#7ff0ff" opacity=".9"/>
+        </g>
+
+        <circle cx="170" cy="170" r="87" fill="none" stroke="rgba(0,229,255,.10)" stroke-width="7"/>
+        <circle class="core-pulse" cx="170" cy="170" r="80" fill="rgba(0,229,255,.055)"/>
+        <circle cx="170" cy="170" r="80" fill="none" stroke="rgba(0,229,255,.30)" stroke-width="1"/>
+      </svg>
+      <div class="wave"><svg id="waveSvg" viewBox="0 0 240 110" aria-hidden="true"></svg></div>
+      <div class="hud-caption" id="hudCaption"><span class="dot"></span><span id="hudCaptionText">VOICE LINK · READY</span></div>
+    </div>
+
+    <aside class="telemetry">
+      <div class="tel-head"><span class="pulse-dot"></span>시스템 상태 · <b>온라인</b></div>
+      <div class="tel-grid">
+        <div class="tel-item">
+          <div class="tel-label">CPU</div>
+          <div class="tel-val" id="tCpu">32%</div>
+          <div class="bar"><i id="bCpu" style="width:32%"></i></div>
+        </div>
+        <div class="tel-item">
+          <div class="tel-label">메모리</div>
+          <div class="tel-val" id="tMem">68%</div>
+          <div class="bar"><i id="bMem" style="width:68%"></i></div>
+        </div>
+        <div class="tel-item">
+          <div class="tel-label">네트워크</div>
+          <div class="tel-val" id="tNet">98%</div>
+          <div class="bar"><i id="bNet" style="width:98%"></i></div>
+        </div>
+      </div>
+      <div class="tel-foot"><span>가동 시간</span><b id="uptime">00:00:00</b></div>
+    </aside>
+  </section>
+
+  <main class="panels">
+    <section class="panel" id="scheduleSection">
+      <div class="panel-head">
+        <h2>오늘의 일정 <span class="count" id="evCount">0</span></h2>
+        <span class="head-meta" id="evMeta">2026.12.05 SAT</span>
+      </div>
+      <div class="list" id="evList"></div>
+      <div class="panel-foot">
+        <button class="add-btn" id="addBtn">+ 일정 추가</button>
+      </div>
+    </section>
+
+    <section class="panel" id="msgSection">
+      <div class="panel-head">
+        <h2>메시지 알림 <span class="count" id="msgCount">0</span></h2>
+        <button class="head-link" id="tidyBtn">알림 정리</button>
+      </div>
+      <div class="list" id="msgList"></div>
+    </section>
+  </main>
+
+  <footer class="sysfoot">J.A.R.V.I.S. v1.0 · 로컬 저장소 연결됨 · 화면 안에서만 동작</footer>
+</div>
+
+<div class="cmdbar">
+  <div class="cmd-inner">
+    <div class="console" id="console">
+      <span class="console-tag">J.A.R.V.I.S.</span>
+      <div class="console-body">
+        <div class="console-echo" id="hudEcho" hidden><b>YOU</b><span id="hudEchoText"></span></div>
+        <span class="console-text" id="hudText" role="status" aria-live="polite">명령을 기다리고 있습니다. 예: “3시 치과 추가”</span><span class="caret"></span>
+      </div>
+    </div>
+
+    <div class="orb-wrap">
+      <button class="mic-orb" id="micBtn" aria-label="음성 명령">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+          <path d="M12 18v3"/>
+        </svg>
+      </button>
+    </div>
+
+    <form class="cmd-input" id="cmdForm">
+      <span class="prompt">&gt;</span>
+      <input id="cmdInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="명령어를 입력하세요" aria-label="명령어 입력">
+      <button class="send" type="submit" aria-label="전송">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      </button>
+    </form>
+
+    <div class="chips">
+      <button class="chip" data-chip="add">+ 일정 추가</button>
+      <button class="chip" data-chip="list">일정 조회</button>
+      <button class="chip" data-chip="tidy">알림 정리</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="evModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="일정 추가">
+    <h3>일정 추가</h3>
+    <p class="hint">시간과 제목을 입력하면 오늘 일정에 등록됩니다.</p>
+    <div class="field">
+      <label for="evTime">시간</label>
+      <input type="time" id="evTime" value="13:00">
+    </div>
+    <div class="field">
+      <label for="evTitle">제목</label>
+      <input type="text" id="evTitle" maxlength="40" placeholder="예: 치과 예약" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="evPlace">장소 <span style="opacity:.6">(선택)</span></label>
+      <input type="text" id="evPlace" maxlength="30" placeholder="예: 계산동" autocomplete="off">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="evCancel" type="button">취소</button>
+      <button class="btn-main" id="evSave" type="button">추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden>
+  <span id="toastText"></span>
+  <button id="toastUndo" type="button">실행취소</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- storage (per-item keys) ---------- */
+  var mem = {};
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
+  function lsKeys() {
+    try { var a = [], i; for (i = 0; i < localStorage.length; i++) { a.push(localStorage.key(i)); } return a; }
+    catch (e) { return Object.keys(mem); }
+  }
+
+  var K_SEED = 'jarvis.seed.v1';
+  var K_EV = 'jarvis.ev.';
+  var K_MSG = 'jarvis.msg.';
+
+  var STATUS = {
+    upcoming: { label: '예정', cls: 'st-up' },
+    done: { label: '완료', cls: 'st-done' },
+    canceled: { label: '취소됨', cls: 'st-can' }
+  };
+
+  var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+  var SEED_EVENTS = [
+    { id: 'e1', time: '10:00', title: '주말 러닝', location: '계산동 근린공원', status: 'upcoming' },
+    { id: 'e2', time: '12:30', title: '점심 약속', location: '부천 상동', status: 'upcoming' },
+    { id: 'e3', time: '15:00', title: '장보기', location: '홈플러스 계산점', status: 'upcoming' },
+    { id: 'e4', time: '18:30', title: '친구 모임', location: '계산역 근처', status: 'upcoming' }
+  ];
+  var SEED_MSGS = [
+    { id: 'm1', sender: '김지연', time: '08:45', text: '오늘 점심 시간 돼? 계산동에 새로 생긴 파스타집 가보자 🍝', state: 'unread' },
+    { id: 'm2', sender: '쿠팡', time: '08:20', text: '주문하신 상품이 오늘 오후 2시까지 도착 예정이에요. 부재 시 문 앞에 놓아 드릴게요.', state: 'unread' },
+    { id: 'm3', sender: '이현우', time: '07:50', text: '어제 보낸 드라마 3화 봤어? 다음 화 진짜 미쳤다 ㅋㅋ', state: 'unread' }
+  ];
+
+  var events = [];
+  var messages = [];
+  var openReplyId = null;
+
+  function parseJSON(raw) { try { return JSON.parse(raw); } catch (e) { return null; } }
+  function isEvent(o) { return o && typeof o.id === 'string' && typeof o.time === 'string' && typeof o.title === 'string'; }
+  function isMsg(o) { return o && typeof o.id === 'string' && typeof o.sender === 'string'; }
+
+  function load() {
+    events = lsKeys().filter(function (k) { return k.indexOf(K_EV) === 0; })
+      .map(function (k) { return parseJSON(lsGet(k)); }).filter(isEvent);
+    messages = lsKeys().filter(function (k) { return k.indexOf(K_MSG) === 0; })
+      .map(function (k) { return parseJSON(lsGet(k)); }).filter(isMsg);
+
+    if (lsGet(K_SEED) !== '1') {
+      if (events.length === 0 && messages.length === 0) {
+        seed();
+      } else {
+        lsSet(K_SEED, '1');
+      }
+    }
+    sortEvents();
+  }
+
+  function seed() {
+    SEED_EVENTS.forEach(function (e) {
+      var ev = { id: e.id, time: e.time, title: e.title, location: e.location, status: e.status, createdAt: Date.now() };
+      events.push(ev); lsSet(K_EV + ev.id, JSON.stringify(ev));
+    });
+    SEED_MSGS.forEach(function (m) {
+      var msg = { id: m.id, sender: m.sender, time: m.time, text: m.text, state: m.state, createdAt: Date.now() };
+      messages.push(msg); lsSet(K_MSG + msg.id, JSON.stringify(msg));
+    });
+    lsSet(K_SEED, '1');
+  }
+
+  function saveEv(ev) { lsSet(K_EV + ev.id, JSON.stringify(ev)); }
+  function saveMsg(m) { lsSet(K_MSG + m.id, JSON.stringify(m)); }
+  function sortEvents() { events.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; }); }
+
+  /* ---------- helpers ---------- */
+  function el(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function nowHM() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function nextHour() { var d = new Date(Date.now() + 3600000); return pad(d.getHours()) + ':00'; }
+  function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  var ICO = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    cancel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M6.4 6.4l11.2 11.2"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17"/><path d="M8.5 6V4h7v2"/><path d="M6.5 6l1 14h9l1-14"/><path d="M10 10.5v6M14 10.5v6"/></svg>'
+  };
+
+  /* ---------- render ---------- */
+  function render() { renderEvents(); renderMessages(); }
+
+  function renderEvents() {
+    var list = el('evList');
+    if (!events.length) {
+      list.innerHTML = '<div class="empty">오늘 등록된 일정이 없습니다.<br><span class="empty-sub">명령창에 “3시 치과 추가”처럼 말해 보세요.</span><br><button class="empty-btn" data-empty="add" type="button">첫 일정 추가하기</button></div>';
+    } else {
+      list.innerHTML = events.map(function (ev) {
+        var st = STATUS[ev.status] || STATUS.upcoming;
+        return '<article class="ev ' + esc(ev.status) + '" data-id="' + esc(ev.id) + '">' +
+          '<div class="ev-time">' + esc(ev.time) + '</div>' +
+          '<div class="rail"><span class="dot"></span></div>' +
+          '<div class="ev-body">' +
+            '<div class="ev-title">' + esc(ev.title) + '</div>' +
+            '<div class="ev-meta"><span class="badge ' + st.cls + '">' + st.label + '</span>' +
+              (ev.location ? '<span class="loc">' + esc(ev.location) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="ev-acts">' +
+            '<button class="ib ' + (ev.status === 'done' ? 'on' : '') + '" data-act="done" title="완료 전환" aria-label="완료 전환" type="button">' + ICO.check + '</button>' +
+            '<button class="ib ' + (ev.status === 'canceled' ? 'on-red' : '') + '" data-act="cancel" title="취소 전환" aria-label="취소 전환" type="button">' + ICO.cancel + '</button>' +
+            '<button class="ib danger" data-act="del" title="삭제" aria-label="삭제" type="button">' + ICO.trash + '</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+    var c = el('evCount');
+    c.textContent = String(events.length);
+    c.classList.toggle('zero', events.length === 0);
+  }
+
+  function renderMessages() {
+    var list = el('msgList');
+    if (!messages.length) {
+      list.innerHTML = '<div class="empty">새 알림이 없습니다.<br><span class="empty-sub">메시지가 도착하면 이곳에 표시됩니다.</span></div>';
+    } else {
+      list.innerHTML = messages.map(function (m) {
+        var unread = m.state === 'unread';
+        var initial = String(m.sender || '?').trim().slice(0, 1);
+        var saved = '';
+        if (m.state === 'replied' && m.reply) {
+          saved = '<div class="saved">↩ ' + esc(m.reply) + '</div>';
+        } else if (m.state === 'read') {
+          saved = '<div class="saved read">확인함</div>';
+        }
+        return '<article class="msg ' + esc(m.state) + (unread ? ' unread' : '') + '" data-id="' + esc(m.id) + '">' +
+          '<div class="ava"><span>' + esc(initial) + '</span>' + (unread ? '<i class="unread-dot"></i>' : '') + '</div>' +
+          '<div class="msg-main">' +
+            '<div class="msg-top"><span class="from">' + esc(m.sender) + '</span><span class="time">' + esc(m.time) + '</span></div>' +
+            '<p class="msg-text">' + esc(m.text) + '</p>' +
+            saved +
+            '<div class="pills">' +
+              '<button class="pill cyan" data-act="reply" type="button">답장</button>' +
+              '<button class="pill" data-act="dismiss" type="button">취소</button>' +
+              '<button class="pill red" data-act="del" type="button">삭제</button>' +
+            '</div>' +
+            '<div class="reply-box"' + (openReplyId === m.id ? '' : ' hidden') + '>' +
+              '<input type="text" maxlength="80" placeholder="답장을 입력하세요" data-reply-input autocomplete="off">' +
+              '<button class="pill cyan small" data-act="send" type="button">전송</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    var unreadCount = messages.filter(function (m) { return m.state === 'unread'; }).length;
+    var mc = el('msgCount');
+    mc.textContent = String(unreadCount);
+    mc.classList.toggle('zero', unreadCount === 0);
+
+    if (openReplyId) {
+      var box = list.querySelector('.reply-box:not([hidden]) input');
+      if (box) { setTimeout(function () { box.focus(); }, 40); }
+    }
+  }
+
+  /* ---------- HUD speech ---------- */
+  var typeTimer = null;
+  function hudSay(text, tone) {
+    var con = el('console');
+    con.setAttribute('data-tone', tone || '');
+    var node = el('hudText');
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+    node.textContent = '';
+    var i = 0;
+    var str = String(text);
+    typeTimer = setInterval(function () {
+      i += 1;
+      node.textContent = str.slice(0, i);
+      if (i >= str.length) { clearInterval(typeTimer); typeTimer = null; }
+    }, 16);
+    var hud = el('hud');
+    hud.classList.add('speaking');
+    setTimeout(function () { hud.classList.remove('speaking'); }, 1000);
+  }
+  function hudEcho(text) {
+    el('hudEcho').hidden = false;
+    el('hudEchoText').textContent = text;
+  }
+  function focusInput() {
+    var inp = el('cmdInput');
+    if (!inp) return;
+    try { inp.focus(); } catch (e) {}
+  }
+
+  /* ---------- toast / undo ---------- */
+  var undoAction = null, undoTimer = null;
+  function showToast(msg, fn) {
+    undoAction = fn || null;
+    el('toastText').textContent = msg;
+    el('toastUndo').hidden = !fn;
+    el('toast').hidden = false;
+    if (undoTimer) { clearTimeout(undoTimer); }
+    undoTimer = setTimeout(function () {
+      el('toast').hidden = true; undoAction = null;
+    }, 5000);
+  }
+  el('toastUndo').addEventListener('click', function () {
+    if (undoAction) { undoAction(); }
+    el('toast').hidden = true;
+    if (undoTimer) { clearTimeout(undoTimer); }
+    undoAction = null;
+  });
+
+  function flash(id) {
+    var node = document.querySelector('[data-id="' + id + '"]');
+    if (!node) return;
+    node.classList.add('flash');
+    setTimeout(function () { node.classList.remove('flash'); }, 1500);
+  }
+
+  /* ---------- schedule actions ---------- */
+  el('evList').addEventListener('click', function (e) {
+    var emptyBtn = e.target.closest('[data-empty="add"]');
+    if (emptyBtn) { openModal(null); return; }
+
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = btn.closest('[data-id]');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    var ev = events.filter(function (x) { return x.id === id; })[0];
+    if (!ev) return;
+
+    var act = btn.getAttribute('data-act');
+    if (act === 'done') {
+      ev.status = ev.status === 'done' ? 'upcoming' : 'done';
+      saveEv(ev); render(); flash(ev.id);
+      hudSay(ev.status === 'done' ? '“' + ev.title + '” 일정을 완료로 표시했습니다.' : '“' + ev.title + '” 일정을 예정으로 되돌렸습니다.');
+    } else if (act === 'cancel') {
+      ev.status = ev.status === 'canceled' ? 'upcoming' : 'canceled';
+      saveEv(ev); render(); flash(ev.id);
+      hudSay(ev.status === 'canceled' ? '“' + ev.title + '” 일정을 취소 처리했습니다.' : '“' + ev.title + '” 일정을 다시 예정으로 되돌렸습니다.');
+    } else if (act === 'del') {
+      deleteEvent(ev);
+    }
+  });
+
+  function deleteEvent(ev) {
+    var idx = events.indexOf(ev);
+    events.splice(idx, 1);
+    lsDel(K_EV + ev.id);
+    render();
+    hudSay('“' + ev.title + '” 일정을 삭제했습니다.');
+    showToast('일정을 삭제했습니다', function () {
+      events.splice(Math.min(idx, events.length), 0, ev);
+      saveEv(ev); sortEvents(); render(); flash(ev.id);
+      hudSay('일정을 복구했습니다.');
+    });
+  }
+
+  /* ---------- message actions ---------- */
+  el('msgList').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = btn.closest('[data-id]');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    var m = messages.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+
+    var act = btn.getAttribute('data-act');
+    if (act === 'reply') {
+      openReplyId = (openReplyId === id) ? null : id;
+      renderMessages();
+    } else if (act === 'dismiss') {
+      m.state = 'read';
+      saveMsg(m); openReplyId = null; render();
+      hudSay('“' + m.sender + '” 님의 알림을 확인 처리했습니다.');
+    } else if (act === 'del') {
+      var idx = messages.indexOf(m);
+      messages.splice(idx, 1);
+      lsDel(K_MSG + m.id);
+      openReplyId = null;
+      render();
+      hudSay('알림을 삭제했습니다.');
+      showToast('알림을 삭제했습니다', function () {
+        messages.splice(Math.min(idx, messages.length), 0, m);
+        saveMsg(m); render();
+        hudSay('알림을 복구했습니다.');
+      });
+    } else if (act === 'send') {
+      sendReply(m, btn);
+    }
+  });
+
+  el('msgList').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var inp = e.target.closest('[data-reply-input]');
+    if (!inp) return;
+    e.preventDefault();
+    var row = inp.closest('[data-id]');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    var m = messages.filter(function (x) { return x.id === id; })[0];
+    if (m) { sendReply(m, inp.parentNode.querySelector('[data-act="send"]')); }
+  });
+
+  function sendReply(m, node) {
+    var box = node ? node.closest('.reply-box') : null;
+    var inp = box ? box.querySelector('input') : null;
+    var val = inp ? inp.value.trim() : '';
+    if (!val) {
+      if (inp) {
+        inp.classList.add('shake');
+        setTimeout(function () { inp.classList.remove('shake'); }, 450);
+        inp.focus();
+      }
+      return;
+    }
+    m.state = 'replied';
+    m.reply = val.slice(0, 120);
+    m.replyAt = nowHM();
+    saveMsg(m);
+    openReplyId = null;
+    render();
+    hudSay('“' + m.sender + '” 님에 대한 답장을 저장했습니다.');
+  }
+
+  el('tidyBtn').addEventListener('click', function () {
+    var res = tidyMessages();
+    hudEcho('알림 정리');
+    hudSay(res.text, res.tone);
+  });
+
+  /* ---------- date / clock ---------- */
+  function tickClock() {
+    var d = new Date();
+    el('dateKo').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAY[d.getDay()] + '요일';
+    el('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    el('evMeta').textContent = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' +
+      ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()];
+    var h = d.getHours();
+    el('greetHello').textContent =
+      h < 5 ? '늦은 밤입니다,' :
+      h < 12 ? '좋은 아침입니다,' :
+      h < 18 ? '좋은 오후입니다,' : '좋은 저녁입니다,';
+  }
+  var started = Date.now();
+  function tickUptime() {
+    var s = Math.floor((Date.now() - started) / 1000);
+    el('uptime').textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+  }
+
+  /* ---------- telemetry ---------- */
+  var tel = { cpu: 32, mem: 68, net: 98 };
+  function paintTel() {
+    el('tCpu').textContent = Math.round(tel.cpu) + '%';
+    el('bCpu').style.width = tel.cpu + '%';
+    el('tMem').textContent = Math.round(tel.mem) + '%';
+    el('bMem').style.width = tel.mem + '%';
+    el('tNet').textContent = Math.round(tel.net) + '%';
+    el('bNet').style.width = tel.net + '%';
+  }
+  function driftTel() {
+    tel.cpu = clamp(tel.cpu + rand(-5, 5), 18, 58);
+    tel.mem = clamp(tel.mem + rand(-3, 3), 56, 78);
+    tel.net = clamp(tel.net + rand(-2, 2), 90, 99.6);
+    paintTel();
+  }
+
+  /* ---------- waveform ---------- */
+  (function buildWave() {
+    var svg = el('waveSvg');
+    var ns = 'http://www.w3.org/2000/svg';
+    var N = 41;
+    for (var i = 0; i < N; i++) {
+      var r = document.createElementNS(ns, 'rect');
+      var mid = Math.abs(i - (N - 1) / 2) / ((N - 1) / 2);
+      var h = 26 + (1 - mid) * 62;
+      r.setAttribute('x', String(4 + i * 5.8));
+      r.setAttribute('y', String(55 - h / 2));
+      r.setAttribute('width', '2.4');
+      r.setAttribute('height', String(h));
+      r.setAttribute('rx', '1.2');
+      r.setAttribute('opacity', String(0.55 + (1 - mid) * 0.45));
+      r.style.setProperty('--dur', (1.05 + (i % 7) * 0.11).toFixed(2) + 's');
+      r.style.animationDelay = (-(i % 11) * 0.083).toFixed(2) + 's';
+      svg.appendChild(r);
+    }
+  })();
+
+  /* ---------- modal ---------- */
+  function openModal(prefill) {
+    el('evTime').value = prefill && prefill.hm ? prefill.hm : nextHour();
+    el('evTitle').value = '';
+    el('evTitle').placeholder = '예: 치과 예약';
+    el('evPlace').value = '';
+    el('evModal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { try { el('evTitle').focus(); } catch (e) {} }, 60);
+  }
+  function closeModal() {
+    el('evModal').hidden = true;
+    document.body.style.overflow = '';
+  }
+  el('addBtn').addEventListener('click', function () { openModal(null); });
+  el('evCancel').addEventListener('click', closeModal);
+  el('evModal').addEventListener('click', function (e) {
+    if (e.target === el('evModal')) { closeModal(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !el('evModal').hidden) { closeModal(); }
+  });
+  el('evSave').addEventListener('click', saveFromModal);
+  el('evTitle').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveFromModal(); } });
+
+  function saveFromModal() {
+    var title = el('evTitle').value.trim();
+    if (!title) {
+      var inp = el('evTitle');
+      inp.classList.add('shake');
+      inp.placeholder = '제목을 입력해 주세요';
+      setTimeout(function () { inp.classList.remove('shake'); }, 450);
+      inp.focus();
+      return;
+    }
+    var t = el('evTime').value;
+    var time = /^\d{2}:\d{2}$/.test(t) ? t : nextHour();
+    var ev = { id: newId('e'), time: time, title: title.slice(0, 40), location: el('evPlace').value.trim().slice(0, 30), status: 'upcoming', createdAt: Date.now() };
+    events.push(ev); saveEv(ev); sortEvents(); render(); closeModal(); flash(ev.id);
+    hudSay(time + '에 “' + ev.title + '” 일정을 추가했습니다.', 'ok');
+  }
+
+  /* ---------- language parsing ---------- */
+  var KOR_NUM = { '영': 0, '공': 0, '한': 1, '두': 2, '세': 3, '네': 4, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9, '십': 10 };
+
+  function normalizeNumbers(s) {
+    return s.replace(/([영공한두세네일이삼사오육칠팔구십])\s*(시|분)/g, function (m, d, u) {
+      var n = KOR_NUM[d];
+      return (n == null ? d : n) + u;
+    });
+  }
+
+  function parseTime(s) {
+    var re = /(오전|오후|아침|점심|저녁|밤|새벽)?\s*(\d{1,2})\s*(?:시|:)\s*(\d{1,2})?\s*(분|반)?/;
+    var m = s.match(re);
+    if (!m) return null;
+    var ap = m[1] || '';
+    var h = parseInt(m[2], 10);
+    if (isNaN(h) || h > 24) return null;
+    var mi = m[3] ? parseInt(m[3], 10) : (m[4] === '반' ? 30 : 0);
+    if (isNaN(mi) || mi > 59) mi = 0;
+
+    if (ap === '오전' || ap === '아침' || ap === '새벽') {
+      if (h === 12) h = 0;
+    } else if (ap === '오후' || ap === '저녁' || ap === '밤') {
+      if (h < 12) h += 12;
+    } else if (ap === '점심') {
+      if (h < 11) h += 12;
+    } else {
+      if (h >= 1 && h <= 6) {
+        h += 12;
+      } else if (h < 12) {
+        var d = new Date();
+        var cur = d.getHours() * 60 + d.getMinutes();
+        if (h * 60 + mi <= cur) { h += 12; }
+      }
+    }
+    if (h >= 24) h -= 12;
+    return { h: h, m: mi, hm: pad(h) + ':' + pad(mi), full: m[0] };
+  }
+
+  function cleanTitle(norm, timeInfo) {
+    var q = norm;
+    if (timeInfo && timeInfo.full) { q = q.replace(timeInfo.full, ' '); }
+    q = q.replace(/(을|를)?\s*(추가|등록|잡아|넣어|만들어)\s*(해줘|해|줘|주세요|요)?/g, ' ');
+    q = q.replace(/(을|를)?\s*(삭제|지워줘|지워|지우|빼줘|없애|제거)\s*(해줘|해|줘|주세요|요)?/g, ' ');
+    q = q.replace(/(을|를)?\s*(취소|완료|처리)\s*(해줘|해|줘|주세요|요)?/g, ' ');
+    q = q.replace(/^(오늘|내일|모레)\s+/, ' ');
+    q = q.replace(/^(에|에서|으로|로|에다)\s+/, ' ');
+    q = q.replace(/\s*(에|에서|으로|로|에다)\s*$/, ' ');
+    q = q.replace(/\s*(좀|일정)\s*$/, ' ');
+    q = q.replace(/\s*(해줘|해|줘|주세요|요)\s*$/, ' ');
+    return q.replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
+  }
+
+  function findEvent(q, timeInfo) {
+    if (!q) return null;
+    var nq = q.replace(/\s/g, '');
+    if (!nq) return null;
+    var best = null, bestScore = 0;
+    events.forEach(function (e) {
+      var nt = e.title.replace(/\s/g, '');
+      var s = 0;
+      if (nt === nq) { s = 100; }
+      else if (nt.indexOf(nq) >= 0) { s = 82; }
+      else if (nq.indexOf(nt) >= 0) { s = 72; }
+      else {
+        var common = 0, seen = {};
+        for (var i = 0; i < nq.length; i++) {
+          var ch = nq.charAt(i);
+          if (!seen[ch] && nt.indexOf(ch) >= 0) { common++; seen[ch] = 1; }
+        }
+        s = (common / nq.length) * 55;
+      }
+      if (timeInfo && e.time === timeInfo.hm) { s += 8; }
+      if (s > bestScore) { bestScore = s; best = e; }
+    });
+    return bestScore >= 30 ? best : null;
+  }
+
+  /* ---------- commands ---------- */
+  function route(raw) {
+    var t = String(raw).replace(/[?!.,~…]/g, ' ').replace(/\s+/g, ' ').trim();
+    var norm = normalizeNumbers(t);
+    if (!norm) return { text: '명령을 기다리고 있습니다.' };
+
+    if (/(안녕|하이|헬로|반가)/.test(norm)) {
+      return { text: '안녕하세요, 박시환 님. 오늘 일정과 알림을 관리하고 있습니다.', tone: 'ok' };
+    }
+
+    if (/(알림|메시지)/.test(norm)) {
+      if (/(정리|확인|읽|치워|비워|다 읽)/.test(norm)) return tidyMessages();
+      return cmdMsgList();
+    }
+
+    var timeInfo = parseTime(norm);
+
+    if (/(추가|등록|잡아|넣어|만들어)/.test(norm)) return cmdAdd(norm, timeInfo);
+    if (/(삭제|지워|지우|빼줘|빼|없애|제거)/.test(norm)) return cmdDelete(norm, timeInfo);
+    if (/취소/.test(norm)) return cmdStatus(norm, timeInfo, 'canceled');
+    if (/(완료|끝냈|끝났|다녀왔|체크|다 했)/.test(norm)) return cmdStatus(norm, timeInfo, 'done');
+    if (/(알려|보여|목록|조회|뭐 있|일정|스케줄)/.test(norm)) return cmdList();
+    if (/(몇 시|시간)/.test(norm)) return { text: '지금은 ' + nowHM() + '입니다.', tone: 'ok' };
+
+    return {
+      text: '명령을 이해하지 못했습니다. “3시 치과 추가”, “점심 약속 취소”, “운동 삭제”, “일정 알려줘”처럼 말씀해 주세요.',
+      tone: 'warn'
+    };
+  }
+
+  function cmdAdd(norm, timeInfo) {
+    var title = cleanTitle(norm, timeInfo);
+    if (!title) {
+      openModal(timeInfo);
+      return { text: '무엇을 추가할까요? 일정 제목을 함께 말씀해 주세요. 예: “3시 치과 추가”' };
+    }
+    var time = timeInfo ? timeInfo.hm : nextHour();
+    var dup = events.filter(function (e) { return e.time === time && e.title === title; })[0];
+    if (dup) return { text: '이미 ' + time + '에 “' + title + '” 일정이 있습니다.' };
+
+    var ev = { id: newId('e'), time: time, title: title.slice(0, 40), location: '', status: 'upcoming', createdAt: Date.now() };
+    events.push(ev); saveEv(ev); sortEvents(); render(); flash(ev.id);
+    var far = /(내일|모레)/.test(norm) ? ' 내일·모레 날짜는 아직 지원하지 않아 오늘 목록에 넣었습니다.' : '';
+    return { text: time + '에 “' + ev.title + '” 일정을 등록했습니다.' + far, tone: 'ok', scrollTo: 'scheduleSection' };
+  }
+
+  function cmdDelete(norm, timeInfo) {
+    var q = cleanTitle(norm, timeInfo);
+    var ev = findEvent(q, timeInfo);
+    if (!ev) return { text: noMatch(q), tone: 'warn' };
+    deleteEvent(ev);
+    return { text: '“' + ev.title + '” 일정을 삭제했습니다.', tone: 'ok' };
+  }
+
+  function cmdStatus(norm, timeInfo, status) {
+    var q = cleanTitle(norm, timeInfo);
+    var ev = findEvent(q, timeInfo);
+    if (!ev) return { text: noMatch(q), tone: 'warn' };
+    if (ev.status === status) {
+      return { text: '“' + ev.title + '” 일정은 이미 ' + STATUS[status].label + ' 상태입니다.' };
+    }
+    ev.status = status;
+    saveEv(ev); render(); flash(ev.id);
+    return {
+      text: '“' + ev.title + '” 일정을 ' + (status === 'done' ? '완료' : '취소') + ' 처리했습니다.',
+      tone: 'ok',
+      scrollTo: 'scheduleSection'
+    };
+  }
+
+  function cmdList() {
+    if (!events.length) return { text: '오늘 등록된 일정이 없습니다. “3시 치과 추가”처럼 말씀해 주세요.' };
+    var items = events.slice(0, 6).map(function (e) {
+      return e.time + ' ' + e.title + '(' + (STATUS[e.status] || STATUS.upcoming).label + ')';
+    });
+    var extra = events.length > 6 ? ' 외 ' + (events.length - 6) + '건' : '';
+    return {
+      text: '오늘 일정 ' + events.length + '건입니다. ' + items.join(', ') + extra + '.',
+      tone: 'ok',
+      scrollTo: 'scheduleSection'
+    };
+  }
+
+  function tidyMessages() {
+    var unread = messages.filter(function (m) { return m.state === 'unread'; });
+    if (!unread.length) return { text: '확인하지 않은 알림이 없습니다.', scrollTo: 'msgSection' };
+    unread.forEach(function (m) { m.state = 'read'; saveMsg(m); });
+    render();
+    return { text: '알림 ' + unread.length + '건을 확인 처리했습니다.', tone: 'ok', scrollTo: 'msgSection' };
+  }
+
+  function cmdMsgList() {
+    if (!messages.length) return { text: '도착한 알림이 없습니다.' };
+    var unread = messages.filter(function (m) { return m.state === 'unread'; });
+    if (!unread.length) {
+      return { text: '알림 ' + messages.length + '건이 모두 확인되었습니다.', scrollTo: 'msgSection' };
+    }
+    var names = unread.slice(0, 3).map(function (m) { return m.sender; }).join(', ');
+    return {
+      text: '확인하지 않은 알림 ' + unread.length + '건이 있습니다. ' + names + '.',
+      tone: 'ok',
+      scrollTo: 'msgSection'
+    };
+  }
+
+  function noMatch(q) {
+    var who = q ? '“' + q + '”' : '해당';
+    var titles = events.slice(0, 3).map(function (e) { return e.title; }).join(', ');
+    return who + ' 일정을 찾지 못했습니다.' + (titles ? ' 오늘 일정은 ' + titles + ' 등입니다.' : '');
+  }
+
+  function handleCommand(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) { focusInput(); return; }
+    el('cmdInput').value = '';
+    hudEcho(text);
+    var res = route(text);
+    hudSay(res.text, res.tone);
+    if (res.scrollTo) {
+      var s = el(res.scrollTo);
+      if (s) { setTimeout(function () { s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); }
+    }
+  }
+
+  el('cmdForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    handleCommand(el('cmdInput').value);
+  });
+
+  document.querySelectorAll('[data-chip]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var kind = btn.getAttribute('data-chip');
+      if (kind === 'add') { openModal(null); return; }
+      if (kind === 'list') { handleCommand('일정 알려줘'); return; }
+      if (kind === 'tidy') { handleCommand('알림 정리'); return; }
+    });
+  });
+
+  /* ---------- voice (SpeechRecognition) ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var recognizing = false;
+  var gotResult = false;
+  var rec = null;
+  var voiceTimer = null;
+  var voiceBase = '';
+  var speakOn = lsGet('jarvis.speak.v1') !== '0';
+
+  function clearVoiceTimer() { if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; } }
+
+  function armVoiceTimer(ms) {
+    clearVoiceTimer();
+    voiceTimer = setTimeout(function () {
+      if (gotResult) { return; }
+      gotResult = true;
+      try { if (rec) { rec.abort(); } } catch (e) {}
+      voiceFallback('음성이 들리지 않았어요. 마이크를 확인하거나 입력창에 명령을 적어 주세요.');
+    }, ms || 9000);
+  }
+
+  function paintCaption(mode) {
+    var node = el('hudCaptionText');
+    if (!node) { return; }
+    node.textContent =
+      mode === 'live' ? 'VOICE LINK · LISTENING' :
+      mode === 'think' ? 'VOICE LINK · PROCESSING' : 'VOICE LINK · READY';
+  }
+
+  function paintSpeakBtn() {
+    var b = el('speakBtn');
+    if (!b) { return; }
+    b.classList.toggle('on', speakOn);
+    b.setAttribute('aria-pressed', speakOn ? 'true' : 'false');
+    b.title = speakOn ? '음성 안내 켜짐' : '음성 안내 꺼짐';
+  }
+
+  /* short spoken confirmation via the device voice */
+  function speak(text) {
+    if (!speakOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { return; }
+    var clean = String(text == null ? '' : text).replace(/[“”"']/g, '').replace(/\s+/g, ' ').trim();
+    if (!clean) { return; }
+    if (clean.length > 90) {
+      var cut = clean.slice(0, 90);
+      var stop = cut.search(/[.?!。]/);
+      clean = stop > 20 ? cut.slice(0, stop + 1) : cut.replace(/\s+\S*$/, '') + '…';
+    }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'ko-KR';
+      u.rate = 1.02;
+      u.pitch = 0.95;
+      u.volume = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function stopVoice() {
+    clearVoiceTimer();
+    try { if (rec) { rec.stop(); } } catch (e) {}
+  }
+
+  function voiceFallback(msg) {
+    hudSay(msg, 'warn');
+    paintCaption('ready');
+    focusInput();
+  }
+
+  function handleVoiceFinal(transcript) {
+    gotResult = true;
+    clearVoiceTimer();
+    var text = String(transcript || '').trim();
+    if (!text) { voiceFallback('음성을 알아듣지 못했습니다. 입력창에 명령을 적어 주세요.'); return; }
+    hudEcho(text);
+    el('cmdInput').value = '';
+    var res = route(text);
+    hudSay(res.text, res.tone);
+    if (res.scrollTo) {
+      var s = el(res.scrollTo);
+      if (s) { setTimeout(function () { s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); }
+    }
+    paintCaption('ready');
+    speak(res.text);
+  }
+
+  el('micBtn').addEventListener('click', function () {
+    if (recognizing && rec) { stopVoice(); return; }
+    if (!SR) {
+      voiceFallback('이 브라우저에서는 음성 인식을 지원하지 않습니다. Chrome에서 열거나 아래 입력창에 명령을 적어 주세요.');
+      return;
+    }
+    gotResult = false;
+    voiceBase = '';
+    try {
+      rec = new SR();
+      rec.lang = 'ko-KR';
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      rec.onstart = function () {
+        recognizing = true;
+        el('micBtn').classList.add('live');
+        el('hud').classList.add('live');
+        paintCaption('live');
+        hudEcho('듣는 중…');
+        hudSay('듣고 있습니다. 말씀하세요. 예: “3시 치과 추가”');
+        armVoiceTimer(10000);
+      };
+
+      rec.onresult = function (ev) {
+        var interim = '', fin = '';
+        try {
+          var from = typeof ev.resultIndex === 'number' ? ev.resultIndex : 0;
+          for (var i = from; i < ev.results.length; i++) {
+            var r = ev.results[i];
+            var chunk = (r[0] && r[0].transcript) ? r[0].transcript : '';
+            if (r.isFinal) { fin += chunk; } else { interim += chunk; }
+          }
+        } catch (e) {}
+        var live = (voiceBase + ' ' + (fin || interim)).replace(/\s+/g, ' ').trim();
+        if (live) { hudEcho(live); }
+        armVoiceTimer(8000);
+        if (fin.trim() && !gotResult) {
+          voiceBase = (voiceBase + ' ' + fin).replace(/\s+/g, ' ').trim();
+          handleVoiceFinal(voiceBase);
+        }
+      };
+
+      rec.onerror = function (ev) {
+        clearVoiceTimer();
+        var map = {
+          'not-allowed': '마이크 권한이 막혀 있어요. 주소창의 마이크 권한을 허용해 주세요.',
+          'service-not-allowed': '이 화면에서는 음성 인식 서비스가 막혀 있어요.',
+          'audio-capture': '마이크를 찾지 못했어요.',
+          'no-speech': '목소리가 들리지 않았어요.',
+          'network': '음성 인식 서버에 연결하지 못했어요.',
+          'aborted': '음성 인식을 멈췄습니다.'
+        };
+        var base = map[ev && ev.error] || '음성 인식을 쓰지 못했어요.';
+        if (!gotResult) { voiceFallback(base + ' 입력창에 명령을 적어 주세요.'); }
+      };
+
+      rec.onend = function () {
+        clearVoiceTimer();
+        recognizing = false;
+        el('micBtn').classList.remove('live');
+        el('hud').classList.remove('live');
+        paintCaption('ready');
+        if (!gotResult) { focusInput(); }
+      };
+
+      armVoiceTimer(5000);
+      rec.start();
+    } catch (err) {
+      recognizing = false;
+      gotResult = true;
+      clearVoiceTimer();
+      el('micBtn').classList.remove('live');
+      el('hud').classList.remove('live');
+      voiceFallback('음성 인식을 시작하지 못했습니다. 입력창에 명령을 적어 주세요.');
+    }
+  });
+
+  /* ---------- header buttons ---------- */
+  el('speakBtn').addEventListener('click', function () {
+    speakOn = !speakOn;
+    lsSet('jarvis.speak.v1', speakOn ? '1' : '0');
+    paintSpeakBtn();
+    if (speakOn) {
+      speak('음성 안내를 켰습니다.');
+    } else if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    hudSay(speakOn ? '음성 안내를 켰습니다. 명령 결과를 소리로 알려 드립니다.' : '음성 안내를 껐습니다.');
+  });
+
+  el('diagBtn').addEventListener('click', function () {
+    var unread = messages.filter(function (m) { return m.state === 'unread'; }).length;
+    var done = events.filter(function (e) { return e.status === 'done'; }).length;
+    hudSay('시스템 진단 완료. 일정 ' + events.length + '건(완료 ' + done + '), 확인 안 한 알림 ' + unread + '건. 저장소 정상.', 'ok');
+  });
+
+  el('ecoBtn').addEventListener('click', function () {
+    var on = document.body.classList.toggle('eco');
+    el('ecoBtn').classList.toggle('on', on);
+    el('ecoBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    hudSay(on ? '절전 모드로 전환했습니다. 화면 애니메이션을 최소화합니다.' : '절전 모드를 해제했습니다.');
+  });
+
+  /* ---------- corner brackets ---------- */
+  document.querySelectorAll('.panel').forEach(function (p) {
+    ['tl', 'tr', 'bl', 'br'].forEach(function (k) {
+      var i = document.createElement('i');
+      i.className = 'cnr ' + k;
+      i.setAttribute('aria-hidden', 'true');
+      p.appendChild(i);
+    });
+  });
+
+  /* ---------- boot ---------- */
+  paintSpeakBtn();
+  paintCaption('ready');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+  load();
+  render();
+  tickClock();
+  tickUptime();
+  paintTel();
+  setInterval(tickClock, 1000);
+  setInterval(tickUptime, 1000);
+  setInterval(driftTel, 2600);
+})();
+</script>
+</body>
+</html>

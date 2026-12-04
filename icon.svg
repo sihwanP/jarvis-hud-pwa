@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="J.A.R.V.I.S. 아이콘">
+  <title>J.A.R.V.I.S.</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
+      <stop offset="0" stop-color="#0b3550"/>
+      <stop offset="55%" stop-color="#06182a"/>
+      <stop offset="100%" stop-color="#040914"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#00e5ff" stop-opacity=".5"/>
+      <stop offset="58%" stop-color="#0ea5e9" stop-opacity=".16"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b5faff"/>
+      <stop offset="48%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="tri" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaffff"/>
+      <stop offset="100%" stop-color="#37d7ff"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="barGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="252" r="214" fill="url(#glow)"/>
+
+  <!-- arc reactor rings -->
+  <g fill="none">
+    <circle cx="256" cy="256" r="200" stroke="#00e5ff" stroke-opacity=".16" stroke-width="2"/>
+    <circle cx="256" cy="256" r="200" stroke="url(#arc)" stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="236 1020" transform="rotate(-38 256 256)"/>
+    <circle cx="256" cy="256" r="200" stroke="#00e5ff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"
+            stroke-dasharray="46 1210" transform="rotate(128 256 256)"/>
+    <circle cx="256" cy="256" r="170" stroke="#00e5ff" stroke-opacity=".3" stroke-width="3" stroke-dasharray="4 14"/>
+    <circle cx="256" cy="256" r="146" stroke="#0ea5e9" stroke-opacity=".35" stroke-width="2"/>
+  </g>
+
+  <!-- tick marks -->
+  <g stroke="#7ff0ff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round">
+    <path d="M256 62v14"/><path d="M450 256h-14"/><path d="M256 450v-14"/><path d="M62 256h14"/>
+  </g>
+
+  <!-- core triangle -->
+  <path d="M256 132 L364 330 L256 288 L148 330 Z" fill="none" stroke="url(#tri)" stroke-width="11"
+        stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="256" cy="250" r="13" fill="#00e5ff" filter="url(#soft)"/>
+  <circle cx="256" cy="250" r="8" fill="#eafdff"/>
+
+  <!-- waveform -->
+  <g fill="#9ff7ff" filter="url(#barGlow)">
+    <rect x="188" y="356" width="10" height="40" rx="5" opacity=".75"/>
+    <rect x="212" y="342" width="10" height="68" rx="5" opacity=".9"/>
+    <rect x="236" y="326" width="10" height="100" rx="5"/>
+    <rect x="260" y="316" width="10" height="120" rx="5"/>
+    <rect x="284" y="330" width="10" height="92" rx="5"/>
+    <rect x="308" y="348" width="10" height="56" rx="5" opacity=".9"/>
+    <rect x="332" y="362" width="10" height="28" rx="5" opacity=".75"/>
+  </g>
+</svg>
