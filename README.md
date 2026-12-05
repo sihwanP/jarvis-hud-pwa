@@ -1,6 +1,6 @@
 # J.A.R.V.I.S. 비서 · 음성 PWA
 
-박시환 님의 개인 인공지능 비서 HUD를 Chrome에 설치할 수 있는 PWA(Progressive Web App)로 묶은 버전입니다.
+개인 인공지능 비서 HUD를 Chrome에 설치할 수 있는 PWA(Progressive Web App)로 묶은 버전입니다.
 
 - **음성 명령** — 마이크 오브를 누르고 말하면 Chrome의 `SpeechRecognition`(`ko-KR`, 실시간 interim 결과)이 받아 적고, 마지막 문장을 한국어 일정 명령 파서에 넘깁니다. 예: “세 시 치과 추가”, “점심 약속 취소”, “운동 삭제”, “일정 알려줘”
 - **음성 안내** — 처리 결과를 `speechSynthesis`로 짧게 읽어 줍니다. 헤더의 스피커 버튼으로 켜고 끌 수 있고, 설정은 `localStorage`에 남습니다.

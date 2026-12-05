@@ -2,7 +2,7 @@
  * Offline-capable PWA cache: static files are cache-first with a network fallback,
  * the page itself is network-first so a new deploy shows up right away.
  */
-const CACHE_NAME = 'jarvis-hud-v1.0.0';
+const CACHE_NAME = 'jarvis-hud-v1.0.1';
 const CORE_ASSETS = [
   './',
   './index.html',
